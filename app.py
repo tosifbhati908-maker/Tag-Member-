@@ -29,7 +29,7 @@ DEFAULT_CONFIG = {
     "api_id": "",
     "api_hash": "",
     "phone": "",
-    "reply_text": "@bgmigroup JOIN CHAT GROUP",
+    "reply_text": "@tosifnetworkgc JOIN CHAT GROUP",
     "max_tags": 10,
     "cooldown_minutes": 30,
     "min_delay": 3.5,
