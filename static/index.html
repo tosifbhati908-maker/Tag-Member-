@@ -1,1 +1,584 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOSIF NETWORK • Smart Auto-Tagger Control Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #07090e;
+      color: #f1f5f9;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: rgba(15, 20, 32, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(20, 26, 42, 0.9), rgba(12, 16, 26, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
 
+  <!-- Sidebar -->
+  <aside class="w-full lg:w-72 glass border-b lg:border-b-0 lg:border-r border-white/10 p-5 flex flex-col justify-between shrink-0">
+    <div>
+      <div class="flex items-center gap-3 mb-8">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-extrabold text-black text-lg shadow-lg shadow-amber-500/20">
+          TN
+        </div>
+        <div>
+          <h1 class="font-extrabold tracking-wide text-sm text-white">TOSIF NETWORK</h1>
+          <p class="text-[11px] text-amber-400 font-medium">Multi-GC Auto-Tagger v2.0</p>
+        </div>
+      </div>
+
+      <nav class="space-y-1.5" id="navTabs">
+        <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span>Live Command Center</span>
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+        <button onclick="switchTab('groups')" data-tab="groups" class="tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5">
+          <span>Target Groups (20+)</span>
+          <span id="navGroupBadge" class="text-xs mono px-2 py-0.5 rounded-md bg-white/5 text-slate-300">0</span>
+        </button>
+        <button onclick="switchTab('rules')" data-tab="rules" class="tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5">
+          <span>Anti-Ban & Reply Rules</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">SAFE</span>
+        </button>
+        <button onclick="switchTab('account')" data-tab="account" class="tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5">
+          <span>Telegram Session</span>
+          <span id="navConnDot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="mt-8 pt-5 border-t border-white/10 space-y-3">
+      <div class="p-3 rounded-xl bg-white/[0.03] border border-white/5">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-slate-400">Account Status</span>
+          <span id="sidebarConnText" class="font-semibold text-rose-400">Offline</span>
+        </div>
+        <p id="sidebarUser" class="text-xs text-slate-300 truncate">Not connected</p>
+      </div>
+
+      <button id="engineToggleBtn" onclick="toggleEngine()" class="w-full py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20">
+        Start Auto-Tagger
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-5 lg:p-8 overflow-y-auto space-y-6">
+
+    <!-- Top KPI Row -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass-card p-4 rounded-2xl">
+        <p class="text-xs text-slate-400">Active Target Groups</p>
+        <p id="statGroups" class="text-2xl font-extrabold text-white mt-1 mono">0</p>
+        <p class="text-[11px] text-emerald-400 mt-1">Parallel MTProto listener</p>
+      </div>
+      <div class="glass-card p-4 rounded-2xl">
+        <p class="text-xs text-slate-400">Direct Tags Sent</p>
+        <p id="statReplies" class="text-2xl font-extrabold text-amber-400 mt-1 mono">0</p>
+        <p class="text-[11px] text-slate-400 mt-1">Alternate msg pattern</p>
+      </div>
+      <div class="glass-card p-4 rounded-2xl">
+        <p class="text-xs text-slate-400">Skipped / Ignored</p>
+        <p id="statSkipped" class="text-2xl font-extrabold text-sky-400 mt-1 mono">0</p>
+        <p class="text-[11px] text-slate-400 mt-1">Even msgs + cooldowns</p>
+      </div>
+      <div class="glass-card p-4 rounded-2xl">
+        <p class="text-xs text-slate-400">Users on 30m Break</p>
+        <p id="statCooldowns" class="text-2xl font-extrabold text-rose-400 mt-1 mono">0</p>
+        <p class="text-[11px] text-slate-400 mt-1">Per-user isolated lock</p>
+      </div>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <!-- Live Activity Stream -->
+        <div class="xl:col-span-2 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-bold text-base text-white">Live Worker Activity Feed</h2>
+              <p class="text-xs text-slate-400">Real-time tag, alternate-skip, and 30-min cooldown events</p>
+            </div>
+            <span id="floodBadge" class="hidden text-xs mono px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              FloodWait: 0s
+            </span>
+          </div>
+
+          <div id="liveLogs" class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+            <div class="text-xs text-slate-500 py-12 text-center">
+              Waiting for incoming messages across your active groups...
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-User State & Cooldown Tracker -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-bold text-base text-white">Per-User Tag Tracker</h2>
+              <p class="text-xs text-slate-400">10 tags -> 30m break (isolated)</p>
+            </div>
+            <button onclick="resetCooldowns()" class="text-xs px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10">
+              Reset All
+            </button>
+          </div>
+
+          <div id="userTrackerList" class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
+            <div class="text-xs text-slate-500 py-12 text-center">
+              No active user counters yet.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GROUPS -->
+    <section id="tab-groups" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-bold text-base text-white">Select Target Groups (20+ Supported)</h2>
+            <p class="text-xs text-slate-400">Tick the groups where the auto-tagger should monitor & reply</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadGroups()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10">
+              Refresh Groups
+            </button>
+            <button onclick="saveGroups()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black">
+              Save Selected Groups
+            </button>
+          </div>
+        </div>
+
+        <input id="groupSearch" oninput="renderGroups()" type="text" placeholder="Search group name..." class="w-full mb-4 px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
+
+        <div id="groupsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[480px] overflow-y-auto pr-1">
+          <div class="text-xs text-slate-400 col-span-full py-10 text-center">
+            Connect your Telegram account first, then click "Refresh Groups".
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ANTI-BAN & RULES -->
+    <section id="tab-rules" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-6 max-w-3xl space-y-5">
+        <div>
+          <h2 class="font-bold text-base text-white">Tagging Logic & Anti-Ban Shield</h2>
+          <p class="text-xs text-slate-400">Direct Reply mode with human jitter and automatic FloodWait protection</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Reply Message Text</label>
+          <textarea id="cfgReplyText" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono focus:outline-none focus:border-amber-500" placeholder="@bgmigroup JOIN CHAT GROUP"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">Tip: Start with <span class="mono text-amber-300">MULTI:</span> and put each variation on a new line to rotate messages automatically.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Max Tags Before Break (Default: 10)</label>
+            <input id="cfgMaxTags" type="number" min="1" max="50" value="10" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Per-User Cooldown Minutes (Default: 30)</label>
+            <input id="cfgCooldown" type="number" min="1" max="240" value="30" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Min Human Delay (Seconds)</label>
+            <input id="cfgMinDelay" type="number" step="0.5" min="1" max="30" value="3.5" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Max Human Delay (Seconds)</label>
+            <input id="cfgMaxDelay" type="number" step="0.5" min="1" max="60" value="6.5" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Global Max Replies / Minute</label>
+            <input id="cfgRpm" type="number" min="1" max="40" value="14" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-6 pt-2">
+          <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+            <input id="cfgIgnoreAdmins" type="checkbox" checked class="accent-amber-500 w-4 h-4" />
+            Auto-Ignore Group Admins
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+            <input id="cfgIgnoreBots" type="checkbox" checked class="accent-amber-500 w-4 h-4" />
+            Auto-Ignore Bots
+          </label>
+        </div>
+
+        <div class="pt-2">
+          <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black">
+            Save Rules & Anti-Ban Settings
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ACCOUNT SESSION -->
+    <section id="tab-account" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-6 max-w-xl space-y-4">
+        <div>
+          <h2 class="font-bold text-base text-white">Connect Telegram Account (MTProto)</h2>
+          <p class="text-xs text-slate-400">Get your API ID & API Hash from <span class="text-amber-400 mono">my.telegram.org</span></p>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">API ID</label>
+            <input id="authApiId" type="number" placeholder="12345678" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">API Hash</label>
+            <input id="authApiHash" type="text" placeholder="0123456789abcdef0123456789abcdef" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Phone Number (with country code)</label>
+            <input id="authPhone" type="text" placeholder="+919876543210" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+
+          <button onclick="sendOtp()" class="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black">
+            Send Telegram OTP
+          </button>
+        </div>
+
+        <div id="otpBox" class="hidden pt-4 border-t border-white/10 space-y-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Telegram Login Code (OTP)</label>
+            <input id="authCode" type="text" placeholder="12345" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">2FA Cloud Password (if enabled)</label>
+            <input id="authPassword" type="password" placeholder="Optional" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm" />
+          </div>
+          <button onclick="verifyOtp()" class="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
+            Verify & Connect Session
+          </button>
+        </div>
+
+        <div id="connectedBox" class="hidden pt-4 border-t border-white/10 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-emerald-400 font-semibold">Session Active</p>
+            <p id="connectedInfo" class="text-xs text-slate-300 mt-0.5"></p>
+          </div>
+          <button onclick="logoutSession()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30">
+            Logout
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let allGroups = [];
+    let selectedGroupIds = new Set();
+    let configLoadedOnce = false;
+
+    function switchTab(tabName) {
+      ['overview', 'groups', 'rules', 'account'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          : 'tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5';
+      });
+      if (tabName === 'groups' && allGroups.length === 0) {
+        loadGroups();
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        document.getElementById('statGroups').textContent = data.stats.active_groups_count;
+        document.getElementById('navGroupBadge').textContent = data.stats.active_groups_count;
+        document.getElementById('statReplies').textContent = data.stats.total_replies_sent;
+        document.getElementById('statSkipped').textContent = data.stats.total_skipped;
+        document.getElementById('statCooldowns').textContent = data.stats.active_cooldowns_count;
+
+        const floodBadge = document.getElementById('floodBadge');
+        if (data.stats.flood_wait_remaining > 0) {
+          floodBadge.classList.remove('hidden');
+          floodBadge.textContent = `FloodWait: ${data.stats.flood_wait_remaining}s`;
+        } else {
+          floodBadge.classList.add('hidden');
+        }
+
+        // Connection UI
+        const connDot = document.getElementById('navConnDot');
+        const connText = document.getElementById('sidebarConnText');
+        const sideUser = document.getElementById('sidebarUser');
+        const connBox = document.getElementById('connectedBox');
+
+        if (data.connected && data.me) {
+          connDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          connText.className = 'font-semibold text-emerald-400';
+          connText.textContent = 'Connected';
+          sideUser.textContent = `${data.me.first_name} (${data.me.phone})`;
+          connBox.classList.remove('hidden');
+          document.getElementById('connectedInfo').textContent = `${data.me.first_name} • ID: ${data.me.id}`;
+        } else {
+          connDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          connText.className = 'font-semibold text-rose-400';
+          connText.textContent = 'Offline';
+          sideUser.textContent = 'Not connected';
+          connBox.classList.add('hidden');
+        }
+
+        // Engine Toggle Button
+        const btn = document.getElementById('engineToggleBtn');
+        if (data.engine_running) {
+          btn.textContent = 'Stop Auto-Tagger (Running)';
+          btn.className = 'w-full py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/20';
+        } else {
+          btn.textContent = 'Start Auto-Tagger';
+          btn.className = 'w-full py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20';
+        }
+
+        // Populate settings form once
+        if (!configLoadedOnce && data.config) {
+          document.getElementById('cfgReplyText').value = data.config.reply_text || '';
+          document.getElementById('cfgMaxTags').value = data.config.max_tags || 10;
+          document.getElementById('cfgCooldown').value = data.config.cooldown_minutes || 30;
+          document.getElementById('cfgMinDelay').value = data.config.min_delay || 3.5;
+          document.getElementById('cfgMaxDelay').value = data.config.max_delay || 6.5;
+          document.getElementById('cfgRpm').value = data.config.max_replies_per_minute || 14;
+          document.getElementById('cfgIgnoreAdmins').checked = !!data.config.ignore_admins;
+          document.getElementById('cfgIgnoreBots').checked = !!data.config.ignore_bots;
+          selectedGroupIds = new Set(data.config.active_groups || []);
+          configLoadedOnce = true;
+        }
+
+        renderLogs(data.logs || []);
+        renderUsers(data.tracked_users || [], data.config.max_tags || 10);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderLogs(logs) {
+      const box = document.getElementById('liveLogs');
+      if (!logs.length) return;
+      const badgeStyles = {
+        TAG: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        SKIP: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        COOLDOWN: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        WARN: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        SYSTEM: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+      };
+      box.innerHTML = logs.map(l => `
+        <div class="p-3 rounded-xl bg-black/35 border border-white/5 flex items-start justify-between gap-3 text-xs">
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeStyles[l.level] || badgeStyles.SYSTEM}">${l.level}</span>
+              <span class="font-semibold text-white truncate">${escapeHtml(l.user)}</span>
+              <span class="text-slate-500">in</span>
+              <span class="text-amber-300/90 truncate">${escapeHtml(l.group)}</span>
+            </div>
+            <p class="text-slate-400">${escapeHtml(l.detail)}</p>
+          </div>
+          <span class="mono text-[11px] text-slate-500 shrink-0">${l.ts}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderUsers(users, maxTags) {
+      const box = document.getElementById('userTrackerList');
+      if (!users.length) {
+        box.innerHTML = '<div class="text-xs text-slate-500 py-12 text-center">No active user counters yet.</div>';
+        return;
+      }
+      box.innerHTML = users.map(u => {
+        const onBreak = u.cooldown_remaining > 0;
+        const mins = Math.floor(u.cooldown_remaining / 60);
+        const secs = String(u.cooldown_remaining % 60).padStart(2, '0');
+        const pct = Math.min(100, Math.round((u.tags / maxTags) * 100));
+        return `
+          <div class="p-3 rounded-xl bg-black/35 border border-white/5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-white truncate max-w-[150px]">${escapeHtml(u.name)}</span>
+              ${onBreak
+                ? `<span class="mono text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">Break ${mins}:${secs}</span>`
+                : `<span class="mono text-[11px] text-amber-300">${u.tags}/${maxTags} • ${u.skip_next ? 'Next: Skip' : 'Next: Tag'}</span>`
+              }
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-white/5 overflow-hidden">
+              <div class="h-full ${onBreak ? 'bg-rose-500' : 'bg-amber-400'}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadGroups() {
+      const grid = document.getElementById('groupsGrid');
+      grid.innerHTML = '<div class="text-xs text-slate-400 col-span-full py-10 text-center">Fetching your Telegram groups...</div>';
+      try {
+        const res = await fetch('/api/groups');
+        if (!res.ok) {
+          const err = await res.json();
+          grid.innerHTML = `<div class="text-xs text-rose-400 col-span-full py-10 text-center">${err.detail}</div>`;
+          return;
+        }
+        const data = await res.json();
+        allGroups = data.groups || [];
+        allGroups.forEach(g => { if (g.active) selectedGroupIds.add(g.id); });
+        renderGroups();
+      } catch (e) {
+        grid.innerHTML = '<div class="text-xs text-rose-400 col-span-full py-10 text-center">Failed to fetch groups.</div>';
+      }
+    }
+
+    function renderGroups() {
+      const q = (document.getElementById('groupSearch').value || '').toLowerCase();
+      const grid = document.getElementById('groupsGrid');
+      const filtered = allGroups.filter(g => g.title.toLowerCase().includes(q));
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="text-xs text-slate-500 col-span-full py-8 text-center">No matching groups found.</div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(g => {
+        const checked = selectedGroupIds.has(g.id);
+        return `
+          <label class="p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between gap-3 ${checked ? 'bg-amber-500/10 border-amber-500/40' : 'bg-black/30 border-white/5 hover:border-white/15'}">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(g.title)}</p>
+              <p class="text-[11px] text-slate-400 mono mt-0.5">${g.members_count} members</p>
+            </div>
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleGroupSelection(${g.id}, this.checked)" class="accent-amber-500 w-4 h-4 shrink-0" />
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleGroupSelection(id, isChecked) {
+      if (isChecked) selectedGroupIds.add(id);
+      else selectedGroupIds.delete(id);
+      renderGroups();
+    }
+
+    async function saveGroups() {
+      const res = await fetch('/api/groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active_groups: Array.from(selectedGroupIds) })
+      });
+      if (res.ok) {
+        alert(`Saved ${selectedGroupIds.size} target groups!`);
+        fetchStatus();
+      }
+    }
+
+    async function saveSettings() {
+      const payload = {
+        reply_text: document.getElementById('cfgReplyText').value,
+        max_tags: parseInt(document.getElementById('cfgMaxTags').value, 10),
+        cooldown_minutes: parseInt(document.getElementById('cfgCooldown').value, 10),
+        min_delay: parseFloat(document.getElementById('cfgMinDelay').value),
+        max_delay: parseFloat(document.getElementById('cfgMaxDelay').value),
+        max_replies_per_minute: parseInt(document.getElementById('cfgRpm').value, 10),
+        ignore_admins: document.getElementById('cfgIgnoreAdmins').checked,
+        ignore_bots: document.getElementById('cfgIgnoreBots').checked,
+      };
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) alert('Rules & Anti-Ban settings saved!');
+    }
+
+    async function toggleEngine() {
+      const res = await fetch('/api/engine/toggle', { method: 'POST' });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || 'Connect Telegram account first!');
+        switchTab('account');
+        return;
+      }
+      fetchStatus();
+    }
+
+    async function resetCooldowns() {
+      await fetch('/api/cooldowns/reset', { method: 'POST' });
+      fetchStatus();
+    }
+
+    async function sendOtp() {
+      const api_id = parseInt(document.getElementById('authApiId').value, 10);
+      const api_hash = document.getElementById('authApiHash').value.trim();
+      const phone = document.getElementById('authPhone').value.trim();
+      if (!api_id || !api_hash || !phone) return alert('Fill API ID, API Hash, and Phone.');
+
+      const res = await fetch('/api/auth/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_id, api_hash, phone })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Failed to send code.');
+      if (data.status === 'authorized') {
+        alert('Already authorized!');
+        fetchStatus();
+      } else {
+        document.getElementById('otpBox').classList.remove('hidden');
+        alert('OTP sent to your Telegram app!');
+      }
+    }
+
+    async function verifyOtp() {
+      const code = document.getElementById('authCode').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const res = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Verification failed.');
+      if (data.status === '2fa_required') {
+        alert('2FA password required. Enter your cloud password and click Verify again.');
+        return;
+      }
+      alert('Telegram account connected!');
+      document.getElementById('otpBox').classList.add('hidden');
+      fetchStatus();
+    }
+
+    async function logoutSession() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      fetchStatus();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 2500);
+  </script>
+</body>
+</html>
